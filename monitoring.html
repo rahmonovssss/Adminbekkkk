@@ -116,7 +116,7 @@ async function loadUsage() {
         bar("O'chirish (deletes)", m.deletes, j.limits.deletes) +
         '<div class="muted">Qolgan o\'qish ≈ ' + fmt(left) + '. Bir foydalanuvchiga ~50 o\'qish tushsa, yana ≈ ' + fmt(Math.floor(left / 50)) + ' ta foydalanuvchiga yetadi. Hisob Tinch okeani vaqti bilan yarim tunda (O\'zbekistonda ~10:00-11:00) nolga tushadi. Ma\'lumot bir necha daqiqa kechikishi mumkin.</div>';
     } else {
-      $("usage").innerHTML = '<div class="err">' + esc((m && m.message) || "Ma'lumot yo'q") + '<br><br>Sozlash: <a style="color:#93c5fd" target="_blank" href="https://console.cloud.google.com/iam-admin/iam?project=quiz-app-3692d">Google Cloud → IAM</a> da <b>firebase-adminsdk-fbsvc@...</b> akkauntini toping, Edit → Add role → <b>Monitoring Viewer</b> → Save.</div>';
+      $("usage").innerHTML = '<div class="err">' + esc((m && m.message) || "Ma'lumot yo'q") + (m && m.reason ? '<br><br><span style="font-size:12px">Google javobi: ' + esc(m.reason) + '</span>' : '') + '<br><br><b>1.</b> <a style="color:#93c5fd" target="_blank" href="https://console.cloud.google.com/apis/library/monitoring.googleapis.com?project=quiz-app-3692d">Cloud Monitoring API</a> sahifasini oching va <b>Enable</b> bosing.<br><b>2.</b> <a style="color:#93c5fd" target="_blank" href="https://console.cloud.google.com/iam-admin/iam?project=quiz-app-3692d">IAM</a> da <b>firebase-adminsdk-fbsvc@...</b> uchun <b>Monitoring Viewer</b> roli borligini tekshiring.<br><b>3.</b> 5 daqiqa kutib, qayta yangilang.</div>';
     }
     $("worker").innerHTML =
       '<div class="card"><div class="row"><span>Keshdagi yozuvlar</span><b>' + fmt(j.cache.entries) + '</b></div>' +
