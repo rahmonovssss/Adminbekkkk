@@ -126,6 +126,7 @@ const jsq = (v) => String(v).replace(/[^A-Za-z0-9_-]/g, (c) => "\\u" + c.charCod
                     <div>
                         <button class="btn-ok" onclick="handleWithdrawAction('${jsq(item.id)}', 'tasdiqlandi')">OK</button>
                         <button class="btn-no" onclick="handleWithdrawAction('${jsq(item.id)}', 'rad_etildi')">X</button>
+                        <button class="btn-no" style="background:#555" onclick="deleteWithdrawNoRefund('${jsq(item.id)}')">O'chirish (test)</button>
                     </div>
                 `;
                 list.appendChild(div);
@@ -159,6 +160,15 @@ const jsq = (v) => String(v).replace(/[^A-Za-z0-9_-]/g, (c) => "\\u" + c.charCod
         // ==========================================
         // 4. PUL YECHISH (WITHDRAW) ACTION FUNKSIYASI
         // ==========================================
+        // Faqat test/soxta so'rovlarni o'chirish uchun: balansga TEGMAYDI, shunchaki hujjatni o'chiradi
+        window.deleteWithdrawNoRefund = async (id) => {
+            if (!confirm("Bu so'rovni balansga tegmasdan o'chirasizmi? (faqat test yozuvlari uchun)")) return;
+            try {
+                await deleteDoc(doc(db, "withdraw_requests", id));
+                alert("O'chirildi ✅");
+            } catch (e) { alert("Xatolik: " + e.message); }
+        };
+
         window.handleWithdrawAction = async (id, stat) => {
             if(!confirm(stat === 'tasdiqlandi' ? "Kartaga pulni o'tkazib berdingizmi?" : "Rad etasizmi? Pul egasiga qaytariladi.")) return;
             try {
