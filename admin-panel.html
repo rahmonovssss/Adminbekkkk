@@ -126,7 +126,6 @@ const jsq = (v) => String(v).replace(/[^A-Za-z0-9_-]/g, (c) => "\\u" + c.charCod
                     <div>
                         <button class="btn-ok" onclick="handleWithdrawAction('${jsq(item.id)}', 'tasdiqlandi')">OK</button>
                         <button class="btn-no" onclick="handleWithdrawAction('${jsq(item.id)}', 'rad_etildi')">X</button>
-                        <button class="btn-no" style="background:#555" onclick="deleteWithdrawNoRefund('${jsq(item.id)}')">O'chirish (test)</button>
                     </div>
                 `;
                 list.appendChild(div);
@@ -137,7 +136,7 @@ const jsq = (v) => String(v).replace(/[^A-Za-z0-9_-]/g, (c) => "\\u" + c.charCod
         // 3. TO'LOV KIRIM ACTION FUNKSIYASI
         // ==========================================
         window.handlePaymentAction = async (id, stat) => {
-            if(!confirm(stat === 'tasdiqlandi' ? "To'lovni tasdiqlaysizmi?" : "To'lovni rad etasizmi?")) return;
+            if(!confirm(stat === 'tasdiqlandi' ? "To'lovni tasdiqlaysizmi?" : "To'lovni bekor qilasizmi?")) return;
             try {
                 // Tranzaksiya: bitta so'rov faqat bir marta bajariladi
                 await runTransaction(db, async (tx) => {
@@ -151,7 +150,7 @@ const jsq = (v) => String(v).replace(/[^A-Za-z0-9_-]/g, (c) => "\\u" + c.charCod
                         if (!u.exists()) throw new Error("Foydalanuvchi topilmadi");
                         tx.update(userRef, { balance: Number(u.data().balance || 0) + Number(d.summa) });
                     }
-                    if (stat === 'tasdiqlandi') tx.update(ref, { status: 'tasdiqlandi' }); else tx.delete(ref);
+                    tx.update(ref, { status: stat === 'tasdiqlandi' ? 'tasdiqlandi' : 'bekor qilindi' });
                 });
                 alert("Bajarildi ✅");
             } catch (e) { alert("Xatolik: " + e.message); }
@@ -160,17 +159,8 @@ const jsq = (v) => String(v).replace(/[^A-Za-z0-9_-]/g, (c) => "\\u" + c.charCod
         // ==========================================
         // 4. PUL YECHISH (WITHDRAW) ACTION FUNKSIYASI
         // ==========================================
-        // Faqat test/soxta so'rovlarni o'chirish uchun: balansga TEGMAYDI, shunchaki hujjatni o'chiradi
-        window.deleteWithdrawNoRefund = async (id) => {
-            if (!confirm("Bu so'rovni balansga tegmasdan o'chirasizmi? (faqat test yozuvlari uchun)")) return;
-            try {
-                await deleteDoc(doc(db, "withdraw_requests", id));
-                alert("O'chirildi ✅");
-            } catch (e) { alert("Xatolik: " + e.message); }
-        };
-
         window.handleWithdrawAction = async (id, stat) => {
-            if(!confirm(stat === 'tasdiqlandi' ? "Kartaga pulni o'tkazib berdingizmi?" : "Rad etasizmi? Pul egasiga qaytariladi.")) return;
+            if(!confirm(stat === 'tasdiqlandi' ? "Balansdan yechiladi. Bajarildi chiqsa, keyin kartaga pul o'tkazing. Davom etamizmi?" : "So'rovni bekor qilasizmi?")) return;
             try {
                 // Tranzaksiya: bitta so'rov faqat bir marta bajariladi
                 await runTransaction(db, async (tx) => {
@@ -178,13 +168,17 @@ const jsq = (v) => String(v).replace(/[^A-Za-z0-9_-]/g, (c) => "\\u" + c.charCod
                     const snap = await tx.get(ref);
                     if (!snap.exists() || snap.data().status !== 'Kutilmoqda') throw new Error("Bu so'rov allaqachon bajarilgan");
                     const d = snap.data();
-                    if (stat === 'rad_etildi') {
+                    // Yangi so'rovlarda pul OK bosilganda yechiladi; eskilarida X bosilganda qaytariladi
+                    const ok = stat === 'tasdiqlandi';
+                    if (ok === Boolean(d.yechilmagan)) {
                         const userRef = doc(db, "users", d.uid);
                         const u = await tx.get(userRef);
                         if (!u.exists()) throw new Error("Foydalanuvchi topilmadi");
-                        tx.update(userRef, { balance: Number(u.data().balance || 0) + Number(d.amount) });
+                        const balans = Number(u.data().balance || 0);
+                        if (ok && balans < Number(d.amount)) throw new Error("Foydalanuvchi balansida pul yetarli emas. X ni bosing.");
+                        tx.update(userRef, { balance: balans + (ok ? -1 : 1) * Number(d.amount) });
                     }
-                    if (stat === 'tasdiqlandi') tx.update(ref, { status: 'Tasdiqlandi' }); else tx.delete(ref);
+                    tx.update(ref, { status: ok ? 'Tasdiqlandi' : 'Bekor qilindi' });
                 });
                 alert("Bajarildi ✅");
             } catch (e) { alert("Xatolik: " + e.message); }

@@ -937,7 +937,7 @@ const jsq = (v) => String(v).replace(/[^A-Za-z0-9_-]/g, (c) => "\\u" + c.charCod
                     let statusText = data.status || "tasdiqlandi";
                     let statusClass = "status-approved";
                     if (statusText.toLowerCase() === "kutilmoqda") statusClass = "status-pending";
-                    if (statusText.toLowerCase() === "rad etildi") statusClass = "status-rejected";
+                    if (statusText.toLowerCase() === "rad etildi" || statusText.toLowerCase() === "bekor qilindi") statusClass = "status-rejected";
 
                     let dateObj;
                     if (data.createdAt) {
@@ -998,7 +998,7 @@ const jsq = (v) => String(v).replace(/[^A-Za-z0-9_-]/g, (c) => "\\u" + c.charCod
                     let statusText = data.status || "Kutilmoqda";
                     let statusClass = "status-pending";
                     if (statusText === "Tasdiqlandi") statusClass = "status-approved";
-                    if (statusText === "Rad etildi") statusClass = "status-rejected";
+                    if (statusText === "Rad etildi" || statusText === "Bekor qilindi") statusClass = "status-rejected";
 
                     let dateObj;
                     if (data.createdAt) {
